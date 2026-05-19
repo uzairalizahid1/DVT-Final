@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ClimateViz | Global Land Temperature Explorer</title>
+  <meta name="description"
+    content="An interactive D3.js web-based visualization system exploring 270 years of global land temperature data by country. Built by Uzair Ali Zahid & Khadija Jumani." />
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@400;500;700&display=swap"
+    rel="stylesheet" />
+
+  <!-- D3.js v7 -->
+  <script src="https://d3js.org/d3.v7.min.js"></script>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+
+<body>
+
+  <!-- ========== LOADING SCREEN ========== -->
+  <div id="loader" class="loader-overlay">
+    <div class="loader-content">
+      <div class="loader-globe">🌍</div>
+      <h2 class="loader-title">ClimateViz</h2>
+      <p class="loader-subtitle">Loading 270 years of temperature data…</p>
+      <div class="loader-bar-wrap">
+        <div class="loader-bar" id="loaderBar"></div>
+      </div>
+      <p class="loader-percent" id="loaderPercent">0%</p>
+    </div>
+  </div>
+
+  <!-- ========== HEADER ========== -->
+  <header class="site-header" id="siteHeader">
+    <div class="header-inner">
+      <div class="header-brand">
+        <span class="brand-icon">🌡️</span>
+        <span class="brand-name">ClimateViz</span>
+        <span class="brand-tag">Global Temperature Explorer</span>
+      </div>
+      <nav class="header-nav" id="headerNav">
+        <a href="#section-overview" class="nav-link active" data-section="overview">Overview</a>
+        <a href="#section-choropleth" class="nav-link" data-section="choropleth">World Map</a>
+        <a href="#section-timeseries" class="nav-link" data-section="timeseries">Trends</a>
+        <a href="#section-heatmap" class="nav-link" data-section="heatmap">Heatmap</a>
+        <a href="#section-ranking" class="nav-link" data-section="ranking">Rankings</a>
+      </nav>
+      <div class="header-meta">
+        <span class="data-badge">1743 – 2013</span>
+        <span class="data-badge" id="countryCountBadge">— Countries</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ========== HERO SECTION ========== -->
+  <section class="hero" id="section-overview">
+    <div class="hero-bg-grid"></div>
+    <div class="hero-content">
+      <div class="hero-kicker">Data Visualization · SP23 BDS</div>
+      <h1 class="hero-title">
+        270 Years of<br />
+        <span class="gradient-text">Global Warming</span>
+      </h1>
+      <p class="hero-subtitle">
+        Explore monthly land surface temperature records across <strong id="heroCountries">243</strong> countries from
+        <strong>1743</strong> to <strong>2013</strong> — uncovering patterns, anomalies, and the unmistakable
+        rise of global temperatures.
+      </p>
+      <div class="hero-stats" id="heroStats">
+        <div class="stat-card">
+          <span class="stat-value" id="statRows">577K+</span>
+          <span class="stat-label">Data Points</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-value" id="statCountries">243</span>
+          <span class="stat-label">Countries</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-value" id="statYears">270</span>
+          <span class="stat-label">Years</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-value" id="statWarmingRate">+1.5°C</span>
+          <span class="stat-label">Est. Warming</span>
+        </div>
+      </div>
+      <div class="hero-cta">
+        <a href="#section-choropleth" class="btn-primary" id="exploreBtn">Explore Data ↓</a>
+        <a href="#section-timeseries" class="btn-ghost" id="trendsBtn">View Trends</a>
+      </div>
+    </div>
+    <div class="hero-visual" id="heroMiniChart"></div>
+  </section>
+
+  <!-- ========== MAIN CONTENT ========== -->
+  <main class="main-content">
+
+    <!-- ======= SECTION 1: CHOROPLETH WORLD MAP ======= -->
+    <section class="viz-section" id="section-choropleth">
+      <div class="section-header">
+        <div class="section-badge">01 / World Map</div>
+        <h2 class="section-title">Temperature by Country</h2>
+        <p class="section-desc">
+          Drag the year slider to travel through time. Hover any country for detailed statistics.
+          Countries with missing data appear in dark grey.
+        </p>
+      </div>
+
+      <div class="controls-bar" id="mapControls">
+        <div class="control-group">
+          <label class="ctrl-label" for="yearSlider">Year</label>
+          <input type="range" id="yearSlider" class="range-slider" min="1850" max="2013" value="2000" step="1" />
+          <span class="ctrl-value" id="yearDisplay">2000</span>
+        </div>
+        <div class="control-group">
+          <label class="ctrl-label" for="monthSelect">Month</label>
+          <select id="monthSelect" class="ctrl-select">
+            <option value="0">All Year (Avg)</option>
+            <option value="1">January</option>
+            <option value="2">February</option>
+            <option value="3">March</option>
+            <option value="4">April</option>
+            <option value="5">May</option>
+            <option value="6">June</option>
+            <option value="7">July</option>
+            <option value="8">August</option>
+            <option value="9">September</option>
+            <option value="10">October</option>
+            <option value="11">November</option>
+            <option value="12">December</option>
+          </select>
+        </div>
+        <div class="control-group">
+          <button id="playBtn" class="ctrl-btn" title="Animate through years">▶ Play</button>
+        </div>
+        <div class="control-group">
+          <label class="ctrl-label">Color Scale</label>
+          <div class="toggle-group">
+            <button class="toggle-btn active" id="scaleAbsolute">Absolute</button>
+            <button class="toggle-btn" id="scaleRelative">Anomaly</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="chart-container" id="choroplethContainer">
+        <svg id="choroplethSvg"></svg>
+        <div class="map-legend" id="mapLegend"></div>
+      </div>
+      <div class="tooltip" id="mapTooltip"></div>
+    </section>
+
+    <!-- ======= SECTION 2: TIME SERIES ======= -->
+    <section class="viz-section alt-bg" id="section-timeseries">
+      <div class="section-header">
+        <div class="section-badge">02 / Trends</div>
+        <h2 class="section-title">Temperature Over Time</h2>
+        <p class="section-desc">
+          Compare temperature trends across multiple countries. Use the brush to zoom into
+          a specific period. Click a country to add or remove it from the comparison.
+        </p>
+      </div>
+
+      <div class="controls-bar" id="tsControls">
+        <div class="control-group">
+          <label class="ctrl-label">Search Country</label>
+          <div class="search-wrap">
+            <input type="text" id="countrySearch" class="ctrl-input" placeholder="e.g. Pakistan, Brazil…"
+              autocomplete="off" />
+            <div class="search-dropdown" id="searchDropdown"></div>
+          </div>
+        </div>
+        <div class="control-group">
+          <label class="ctrl-label">Smoothing</label>
+          <select id="smoothingSelect" class="ctrl-select">
+            <option value="1">None (Monthly)</option>
+            <option value="12" selected>Annual (12-mo)</option>
+            <option value="60">5-Year Rolling</option>
+            <option value="120">10-Year Rolling</option>
+          </select>
+        </div>
+        <div class="control-group">
+          <button id="clearCountries" class="ctrl-btn danger">✕ Clear All</button>
+        </div>
+      </div>
+
+      <!-- Selected country chips -->
+      <div class="country-chips" id="countryChips"></div>
+
+      <div class="chart-container timeseries-wrap">
+        <div id="timeseriesContainer">
+          <svg id="timeseriesSvg"></svg>
+        </div>
+        <div class="brush-hint">💡 Drag on the mini-chart below to zoom</div>
+        <div id="brushContainer">
+          <svg id="brushSvg"></svg>
+        </div>
+      </div>
+      <div class="tooltip" id="tsTooltip"></div>
+    </section>
+
+    <!-- ======= SECTION 3: HEATMAP ======= -->
+    <section class="viz-section" id="section-heatmap">
+      <div class="section-header">
+        <div class="section-badge">03 / Heatmap</div>
+        <h2 class="section-title">Seasonal Temperature Patterns</h2>
+        <p class="section-desc">
+          Year vs. Month heatmap for a selected country. See how seasonal cycles shift over centuries.
+          Hover any cell for exact values.
+        </p>
+      </div>
+
+      <div class="controls-bar" id="hmControls">
+        <div class="control-group">
+          <label class="ctrl-label">Country</label>
+          <select id="heatmapCountry" class="ctrl-select" style="min-width:180px;"></select>
+        </div>
+        <div class="control-group">
+          <label class="ctrl-label">Decade Range</label>
+          <input type="range" id="hmStartYear" class="range-slider" min="1850" max="2000" value="1900" step="10" />
+          <span class="ctrl-value" id="hmStartDisplay">1900</span>
+          <span style="color:var(--text-muted);margin:0 4px;">–</span>
+          <input type="range" id="hmEndYear" class="range-slider" min="1860" max="2013" value="2013" step="10" />
+          <span class="ctrl-value" id="hmEndDisplay">2013</span>
+        </div>
+      </div>
+
+      <div class="chart-container" id="heatmapContainer">
+        <svg id="heatmapSvg"></svg>
+      </div>
+      <div class="tooltip" id="hmTooltip"></div>
+    </section>
+
+    <!-- ======= SECTION 4: RANKING BAR CHART ======= -->
+    <section class="viz-section alt-bg" id="section-ranking">
+      <div class="section-header">
+        <div class="section-badge">04 / Rankings</div>
+        <h2 class="section-title">Hottest &amp; Coldest Countries</h2>
+        <p class="section-desc">
+          Animated ranking chart showing the top 15 hottest or coldest countries for any decade.
+          Change the decade to see how rankings shift over time.
+        </p>
+      </div>
+
+      <div class="controls-bar" id="rankControls">
+        <div class="control-group">
+          <label class="ctrl-label">Decade</label>
+          <input type="range" id="rankDecade" class="range-slider" min="1850" max="2010" value="2000" step="10" />
+          <span class="ctrl-value" id="rankDecadeDisplay">2000s</span>
+        </div>
+        <div class="control-group">
+          <label class="ctrl-label">Show</label>
+          <div class="toggle-group">
+            <button class="toggle-btn active" id="showHottest">🔥 Hottest</button>
+            <button class="toggle-btn" id="showColdest">❄️ Coldest</button>
+          </div>
+        </div>
+        <div class="control-group">
+          <label class="ctrl-label">Top N</label>
+          <select id="topNSelect" class="ctrl-select">
+            <option value="10">Top 10</option>
+            <option value="15" selected>Top 15</option>
+            <option value="20">Top 20</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="chart-container" id="rankingContainer">
+        <svg id="rankingSvg"></svg>
+      </div>
+      <div class="tooltip" id="rankTooltip"></div>
+    </section>
+
+  </main>
+
+  <!-- ========== FOOTER ========== -->
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-left">
+        <div class="footer-brand">🌡️ ClimateViz</div>
+        <p>An interactive D3.js visualization system<br />for Global Land Temperature data.</p>
+      </div>
+      <div class="footer-center">
+        <div class="footer-section-title">Visualizations</div>
+        <ul>
+          <li><a href="#section-choropleth">World Choropleth Map</a></li>
+          <li><a href="#section-timeseries">Time-Series Trends</a></li>
+          <li><a href="#section-heatmap">Seasonal Heatmap</a></li>
+          <li><a href="#section-ranking">Country Rankings</a></li>
+        </ul>
+      </div>
+      <div class="footer-right">
+        <div class="footer-section-title">Project</div>
+        <p><strong>Uzair Ali Zahid</strong> · SP23-BDS-053</p>
+        <p><strong>Khadija Jumani</strong> · SP23-BDS-023</p>
+        <p style="margin-top:8px;color:var(--text-muted);font-size:0.78rem;">
+          Dataset: Berkeley Earth · Kaggle<br />
+          Data Visualization · Semester 7
+        </p>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      © 2026 ClimateViz · Built with D3.js · Data: 1743–2013
+    </div>
+  </footer>
+
+  <!-- ========== GLOBAL TOOLTIP ========== -->
+  <div class="global-tooltip" id="globalTooltip" style="display:none;"></div>
+
+  <!-- ========== SCRIPTS ========== -->
+  <script src="js/utils.js"></script>
+  <script src="js/dataLoader.js"></script>
+  <script src="js/choropleth.js"></script>
+  <script src="js/timeseries.js"></script>
+  <script src="js/heatmap.js"></script>
+  <script src="js/ranking.js"></script>
+  <script src="js/main.js"></script>
+
+</body>
+
+</html>
